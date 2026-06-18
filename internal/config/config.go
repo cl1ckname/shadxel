@@ -37,15 +37,14 @@ func ParseConfig() Config {
 
 func script() string {
 	args := flag.Args()
-	script := "demo"
-	if len(args) >= 1 {
-		arg := args[0]
-		if strings.HasSuffix(arg, ".lua") {
-			return arg
-		}
-		script = strings.TrimSuffix(arg, ".lua")
+	if len(args) == 0 {
+		return "wasm/compiled/sphere.wasm"
 	}
-	return "demo/" + script + ".lua"
+	arg := args[0]
+	if strings.HasSuffix(arg, ".wasm") || strings.HasSuffix(arg, ".lua") {
+		return arg
+	}
+	return "wasm/compiled/" + arg + ".wasm"
 }
 
 func cpu(size int) int {

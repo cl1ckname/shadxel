@@ -6,9 +6,7 @@ function Draw(x, y, z, t)
 	z = math.abs(z)
 	local function isInMenger(x, y, z)
 		while x > 0 or y > 0 or z > 0 do
-			if x % 3 == 1 and y % 3 == 1 or
-				x % 3 == 1 and z % 3 == 1 or
-				y % 3 == 1 and z % 3 == 1 then
+			if x % 3 == 1 and y % 3 == 1 or x % 3 == 1 and z % 3 == 1 or y % 3 == 1 and z % 3 == 1 then
 				return false
 			end
 			x = math.floor(x / 3)

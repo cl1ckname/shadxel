@@ -1,2 +1,5 @@
 bin/
 test.lua
+wasm/node_modules/
+wasm/package-lock.json
+wasm/compiled/

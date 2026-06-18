@@ -1,0 +1,5 @@
+{
+  "extends": "assemblyscript/std/assembly.json",
+  "include": ["./*.ts", "./*.d.ts"],
+  "exclude": ["node_modules"]
+}

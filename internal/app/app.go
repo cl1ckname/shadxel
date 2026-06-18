@@ -5,19 +5,22 @@ import (
 	"log"
 	"os"
 	"runtime"
+	"strings"
+	"time"
+
 	"shadxel/internal/camera"
 	"shadxel/internal/config"
 	"shadxel/internal/gridgen"
 	"shadxel/internal/luaengine"
 	"shadxel/internal/render"
-	"time"
+	"shadxel/internal/wasmengine"
 
 	"github.com/veandco/go-sdl2/sdl"
 )
 
 const (
 	Version = "0.0.1"
-	Period  = time.Second * 2
+	Period  = 100 * time.Millisecond
 )
 
 type App struct {
@@ -58,15 +61,11 @@ func NewApp(c config.Config) (*App, error) {
 		return nil, err
 	}
 
-	content, err := os.ReadFile(c.Script)
+	engine, err := newEngine(c)
 	if err != nil {
 		return nil, err
 	}
-	lua, err := luaengine.NewLuaEngine(string(content), c.Workers)
-	if err != nil {
-		return nil, err
-	}
-	gg := gridgen.New(lua, c.Size, Period)
+	gg := gridgen.New(engine, c.Size, Period)
 
 	aspect := float32(c.Width) / float32(c.Height)
 	renderer, err := render.NewRenderer(2./float32(c.Size)/16, aspect)
@@ -80,6 +79,17 @@ func NewApp(c config.Config) (*App, error) {
 		engine:   gg,
 		camera:   camera.NewOrbitCamera(),
 	}, nil
+}
+
+func newEngine(c config.Config) (gridgen.Engine, error) {
+	content, err := os.ReadFile(c.Script)
+	if err != nil {
+		return nil, err
+	}
+	if strings.HasSuffix(c.Script, ".wasm") {
+		return wasmengine.NewEngine(content, c.Workers)
+	}
+	return luaengine.NewLuaEngine(string(content), c.Workers)
 }
 
 func (a *App) Run() {
@@ -118,15 +128,11 @@ func (a *App) Run() {
 				}
 			case *sdl.WindowEvent:
 				if e.Event == sdl.WINDOWEVENT_RESIZED {
-					width := e.Data1
-					height := e.Data2
-					a.renderer.Resize(width, height)
+					a.renderer.Resize(e.Data1, e.Data2)
 				}
 			case *sdl.MouseMotionEvent:
 				if a.mouseHeld {
-					dx := e.XRel
-					dy := e.YRel
-					a.camera.Rotate(float32(dx), float32(dy))
+					a.camera.Rotate(float32(e.XRel), float32(e.YRel))
 				}
 			default:
 				sdl.Delay(300)

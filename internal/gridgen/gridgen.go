@@ -1,17 +1,20 @@
 package gridgen
 
 import (
-	"shadxel/internal/luaengine"
 	"shadxel/internal/voxel"
 	"sync"
 	"time"
 )
 
-type Gridgen struct {
-	engine *luaengine.LuaEngine
-	size   int
-	period time.Duration
+type Engine interface {
+	GenerateGridParallel(s, t int) (*voxel.VoxelGrid, error)
+	Close()
+}
 
+type Gridgen struct {
+	engine  Engine
+	size    int
+	period  time.Duration
 	mu      sync.Mutex
 	grid    *voxel.VoxelGrid
 	running bool
@@ -19,7 +22,7 @@ type Gridgen struct {
 	err     error
 }
 
-func New(engine *luaengine.LuaEngine, size int, period time.Duration) *Gridgen {
+func New(engine Engine, size int, period time.Duration) *Gridgen {
 	return &Gridgen{
 		engine: engine,
 		period: period,
@@ -77,7 +80,6 @@ func (g *Gridgen) Get() (*voxel.VoxelGrid, error) {
 func (g *Gridgen) Load() error {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-
 	g.frame = 0
 	g.err = nil
 	return nil

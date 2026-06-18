@@ -1,6 +1,7 @@
 package shader
 
 import (
+	_ "embed"
 	"fmt"
 
 	"github.com/go-gl/gl/v3.3-core/gl"
@@ -11,7 +12,7 @@ type Program struct {
 }
 
 func NewShaderProgram() (*Program, error) {
-	program, err := makeProgram(vertexShaderSource, fragmentShaderSource)
+	program, err := makeProgram(vertexShaderSource+"\x00", fragmentShaderSource+"\x00")
 	if err != nil {
 		return nil, err
 	}
@@ -68,55 +69,31 @@ func compileShader(source string, shaderType uint32) (uint32, error) {
 	return shader, nil
 }
 
-const vertexShaderSource = `
-#version 330 core
+//go:embed shader.vert
+var vertexShaderSource string
 
-layout (location = 0) in vec3 aPos;
-layout (location = 1) in vec3 aNormal;
+//go:embed shader.frag
+var fragmentShaderSource string
 
-// mat4 takes up locations 3, 4, 5, 6
-layout (location = 3) in mat4 instanceModel;
-
-// vec3 color at location 7
-layout (location = 7) in vec3 instanceColor;
-
-uniform mat4 view;
-uniform mat4 projection;
-
-out vec3 FragPos;
-out vec3 Normal;
-out vec3 Color;
-
-void main() {
-    mat4 model = instanceModel;
-
-    FragPos = vec3(model * vec4(aPos, 1.0));
-    Normal = mat3(transpose(inverse(model * view))) * aNormal;
-    Color = instanceColor;
-
-    gl_Position = projection * view * vec4(FragPos, 1.0);
-}
-` + "\x00"
-
-const fragmentShaderSource = `
-#version 330 core
-
-in vec3 FragPos;
-in vec3 Normal;
-in vec3 Color;
-
-out vec4 FragColor;
-
-uniform vec3 worldLightDir;
-
-void main() {
-    float diff = max(dot(normalize(Normal), normalize(worldLightDir)), 0.0);
-    vec3 ambient = 0.2 * Color;
-    vec3 shadedColor = ambient + Color * diff;
-
-    FragColor = vec4(shadedColor, 1.0);
-	// FragColor = vec4(normalize(Normal) * 0.5 + 0.5, 1.0);
-	// FragColor = vec4(normalize(worldLightDir) * 0.5 + 0.5, 1.0);
-	
-}
-` + "\x00"
+// const fragmentShaderSource = `
+// #version 330 core
+//
+// in vec3 FragPos;
+// in vec3 Normal;
+// in vec3 Color;
+//
+// out vec4 FragColor;
+//
+// uniform vec3 worldLightDir;
+//
+// void main() {
+//     float diff = max(dot(normalize(Normal), normalize(worldLightDir)), 0.0);
+//     vec3 ambient = 0.2 * Color;
+//     vec3 shadedColor = ambient + Color * diff;
+//
+//     FragColor = vec4(shadedColor, 1.0);
+// 	// FragColor = vec4(normalize(Normal) * 0.5 + 0.5, 1.0);
+// 	// FragColor = vec4(normalize(worldLightDir) * 0.5 + 0.5, 1.0);
+//
+// }
+// ` + "\x00"
